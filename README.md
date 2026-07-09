@@ -74,9 +74,7 @@ python translate.py
 
 ---
 
-## 📸 Preview
 
-_Add screenshots here._
 
 ---
 
