@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Light Switch Translator</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        body {
+            background-color: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            color: #fff;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+            transition: background-color 1.5s ease;
+        }
+        /* Initial dark state */
+        .initial-state {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 1s ease;
+        }
+        
+        .light-bulb {
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle at 30% 30%, #444, #000);
+            border-radius: 50%;
+            position: relative;
+            margin-bottom: 20px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            transition: all 0.5s ease;
+        }
+        
+        .light-bulb::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 30px;
+            background: #333;
+            border-radius: 50% 50% 0 0;
+        }
+        
+        .light-bulb.on {
+            background: radial-gradient(circle at 30% 30%, #fff, #ffeb3b);
+            box-shadow: 0 0 50px #ffeb3b, 0 0 100px rgba(255, 235, 59, 0.5);
+        }
+        
+        .switch-string {
+            width: 2px;
+            height: 100px;
+            background: #666;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.5s ease;
+        }
+        
+        .switch-string::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 20px;
+            background: #464646;
+            border-radius: 50%;
+        }
+        
+        .switch-string.pulled {
+            transform: translateY(40px);
+        }
+        
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        /* Main content that appears after light is on */
+        .main-content {
+            opacity: 0;
+            transition: opacity 1s ease 0.5s;
+        }
+        
+        .visible {
+            opacity: 1;
+        }
+        
+        .floating-bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            overflow: hidden;
+            opacity: 1; /* Set this directly for testing */
+            transition: opacity 2s ease 1s;
+        }
+        
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(108,99,255,0.15) 0%, rgba(108,99,255,0) 70%);
+            filter: blur(1px);
+            animation: float 25s infinite linear;
+            opacity: 0.8;
+        }
+        
+        .circle:nth-child(1) {
+            width: 300px;
+            height: 300px;
+            top: 10%;
+            left: 5%;
+            animation: float 30s infinite linear, pulse 8s infinite ease-in-out;
+        }
+        
+        .circle:nth-child(2) {
+            width: 150px;
+            height: 150px;
+            top: 60%;
+            left: 80%;
+            animation: float 25s infinite linear reverse, pulse 6s infinite ease-in-out 2s;
+        }
+        
+        .circle:nth-child(3) {
+            width: 200px;
+            height: 200px;
+            bottom: 10%;
+            left: 30%;
+            animation: float 35s infinite linear, pulse 7s infinite ease-in-out 1s;
+        }
+        
+        .circle:nth-child(4) {
+            width: 250px;
+            height: 250px;
+            top: 20%;
+            left: 70%;
+            animation: float 40s infinite linear reverse, pulse 9s infinite ease-in-out 0.5s;
+        }
+        
+        .circle:nth-child(5) {
+            width: 180px;
+            height: 180px;
+            top: 70%;
+            left: 15%;
+            animation: float 28s infinite linear, pulse 5s infinite ease-in-out 1.5s;
+        }
+        
+        @keyframes float {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+            25% {
+                transform: translate(50vw, -10vh) rotate(90deg);
+            }
+            50% {
+                transform: translate(80vw, 30vh) rotate(180deg);
+            }
+            75% {
+                transform: translate(20vw, 50vh) rotate(270deg);
+            }
+            100% {
+                transform: translate(0, 0) rotate(360deg);
+            }
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+            50% {
+                transform: scale(1.2);
+                opacity: 0.5;
+            }
+        }
+        
+        .translator-container {
+            background-color: rgba(255, 255, 255, 0.95);
+            color: #333;
+            width: 90%;
+            max-width: 650px;
+            border-radius: 25px;
+            padding: 35px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+            z-index: 1;
+            position: relative;
+            margin: auto;
+            transform: translateY(-50px);
+            opacity: 0;
+            transition: all 1s ease 1.5s;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .translator-container.visible {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .translator-header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        
+        .translator-header h1 {
+            color: #000;
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #6c63ff, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            position: relative;
+            display: inline-block;
+        }
+        
+        .translator-header h1::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(90deg, #6c63ff, #ff6b6b);
+            border-radius: 3px;
+        }
+        
+        .translator-header p {
+            color: #666;
+            font-size: 16px;
+        }
+        
+        .language-selectors {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            gap: 15px;
+            align-items: center;
+            transform: translateY(-50px);
+            opacity: 0;
+            transition: all 0.8s ease 2s;
+        }
+        
+        .translator-container.visible .language-selectors {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .language-selector {
+            flex: 1;
+            position: relative;
+        }
+        
+        .language-selector label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+            font-size: 14px;
+        }
+        
+        .language-selector select {
+            width: 100%;
+            padding: 14px 18px;
+            border-radius: 12px;
+            border: 1px solid #e0e0e0;
+            background-color: #f9f9f9;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            appearance: none;
+            cursor: pointer;
+        }
+        
+        .language-selector::after {
+            content: '⌄';
+            position: absolute;
+            top: 40px;
+            right: 18px;
+            color: #6c63ff;
+            font-size: 20px;
+            pointer-events: none;
+        }
+        
+        .language-selector select:hover {
+            border-color: #aaa;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .language-selector select:focus {
+            outline: none;
+            border-color: #6c63ff;
+            box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.2);
+        }
+        
+        .swap-btn {
+            background: linear-gradient(135deg, #6c63ff, #9a63ff);
+            border: none;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            color: white;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 5px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(108, 99, 255, 0.3);
+        }
+        
+        .swap-btn:hover {
+            transform: rotate(180deg) scale(1.1);
+            box-shadow: 0 6px 20px rgba(108, 99, 255, 0.4);
+        }
+        
+        .text-areas {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 0.8s ease 2.2s;
+        }
+        
+        .translator-container.visible .text-areas {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .text-area {
+            position: relative;
+        }
+        
+        .text-area textarea {
+            width: 100%;
+            height: 160px;
+            padding: 18px;
+            border-radius: 15px;
+            border: 1px solid #e0e0e0;
+            resize: none;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background-color: #f9f9f9;
+        }
+        
+        .text-area textarea:hover {
+            border-color: #aaa;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .text-area textarea:focus {
+            outline: none;
+            border-color: #6c63ff;
+            box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.2);
+        }
+        
+        .text-area label {
+            position: absolute;
+            top: -10px;
+            left: 15px;
+            background-color: white;
+            padding: 0 8px;
+            font-size: 14px;
+            color: #6c63ff;
+            font-weight: 600;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+        
+        .translate-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #6c63ff, #9a63ff);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 25px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(108, 99, 255, 0.4);
+            position: relative;
+            overflow: hidden;
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 0.8s ease 2.4s;
+        }
+        
+        .translator-container.visible .translate-btn {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .translate-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(108, 99, 255, 0.5);
+        }
+        
+        .translate-btn:active {
+            transform: translateY(0);
+        }
+        
+        .translate-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: 0.5s;
+        }
+        
+        .translate-btn:hover::before {
+            left: 100%;
+        }
+        
+        .loading-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #6c63ff, #ff6b6b);
+            width: 0%;
+            border-radius: 0 0 12px 12px;
+            transition: width 0.3s;
+        }
+        
+        .translating .loading-bar {
+            animation: loading 2s ease-in-out infinite;
+        }
+        
+        @keyframes loading {
+            0% {
+                width: 0%;
+                left: 0;
+            }
+            50% {
+                width: 100%;
+                left: 0;
+            }
+            100% {
+                width: 0%;
+                left: 100%;
+            }
+        }
+        
+        .language-icon {
+            position: absolute;
+            right: 15px;
+            top: 15px;
+            font-size: 20px;
+            opacity: 0.7;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 14px;
+            color: #888;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 0.8s ease 2.6s;
+        }
+        
+        .translator-container.visible .footer {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .footer span {
+            margin: 0 10px;
+        }
+        
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.7);
+            transform: scale(0);
+            animation: ripple 0.6s linear;
+            pointer-events: none;
+        }
+        
+        @keyframes ripple {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+        
+        .char-counter {
+            position: absolute;
+            right: 15px;
+            bottom: 15px;
+            font-size: 12px;
+            color: #999;
+        }
+        
+        /* Floating text animation */
+        .floating-text {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(108, 99, 255, 0.9);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 50px;
+            font-size: 18px;
+            box-shadow: 0 10px 30px rgba(108, 99, 255, 0.5);
+            z-index: 100;
+            opacity: 0;
+            animation: floatUp 1.5s forwards;
+            white-space: nowrap;
+            max-width: 80%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        @keyframes floatUp {
+            0% {
+                transform: translateX(-50%) translateY(100px);
+                opacity: 0;
+            }
+            20% {
+                opacity: 1;
+            }
+            80% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateX(-50%) translateY(-300px);
+                opacity: 0;
+            }
+        }
+        
+        .text-bubble {
+            position: absolute;
+            background: white;
+            color: #333;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 16px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+            opacity: 0;
+            animation: bubbleUp 2s forwards;
+            max-width: 200px;
+            word-wrap: break-word;
+        }
+        
+        @keyframes bubbleUp {
+            0% {
+                transform: translateY(100px) scale(0.8);
+                opacity: 0;
+            }
+            20% {
+                opacity: 1;
+            }
+            80% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-400px) scale(1.2);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="initial-state">
+        <div class="light-bulb" id="light-bulb"></div>
+        <div class="switch-string" id="switch-string"></div>
+        <p style="margin-top: 30px; color: #666; opacity: 0; transition: opacity 1s ease 1s;">Pull the switch to begin</p>
+    </div>
+    
+    <div class="main-content">
+        <div class="floating-bg">
+            <div class="circle"></div>
+            <div class="circle"></div>
+            <div class="circle"></div>
+            <div class="circle"></div>
+            <div class="circle"></div>
+        </div>
+        
+        <div class="translator-container">
+            <div class="translator-header">
+                <h1>Light Switch Translator</h1>
+                <p>Illuminate your words across languages</p>
+            </div>
+            
+            <div class="language-selectors">
+                <div class="language-selector">
+                    <label for="source-language">Source Language</label>
+                    <select id="source-language">
+                        <option value="af">afrikaans</option>
+                        <option value="en" selected>English</option>
+                        <option value="am">amharic</option>
+                        <option value="ar">arabic</option>
+                        <option value="az">azerbaijani</option>
+                        <option value="be">belarusian</option>
+                        <option value="ru">Russian</option>
+                        <option value="zh-cn">Chinese</option>
+                        <option value="ja">Japanese</option>
+                        <option value="ar">Arabic</option>
+                        <option value="hi">Hindi</option>
+                        <option value="te">telugu</option>
+                        <option value="bg">bulgarian</option>
+                        <option value="bn">bengali</option>
+                        <option value="bs">bosnian</option>
+                        <option value="ca">catalan</option>
+                        <option value="ceb">cebuano</option>
+                        <option value="co">corsican</option>
+                        <option value="cs">czech</option>
+                        <option value="cy">welsh</option>
+                        <option value="da">danish</option>
+                        <option value="de">german</option>
+                        <option value="el">greek</option>
+                        <option value="eo">esperanto</option>
+                        <option value="es">spanish</option>
+                        <option value="et">estonian</option>
+                        <option value="eu">basque</option>
+                        <option value="fa">persian</option>
+                        <option value="fi">finnish</option>
+                        <option value="fr">french</option>
+                        <option value="fy">frisian</option>
+                        <option value="ga">irish</option>
+                        <option value="gd">scots gaelic</option>
+                        <option value="gl">galician</option>
+                        <option value="gu">gujarati</option>
+                        <option value="ha">hausa</option>
+                        <option value="haw">hawaiian</option>
+                        <option value="he">hebrew</option>
+                        <option value="hi">hindi</option>
+                        <option value="hmn">hmong</option>
+                        <option value="hr">croatian</option>
+                        <option value="ht">haitian creole</option>
+                        <option value="hu">hungarian</option>
+                        <option value="hy">armenian</option>
+                        <option value="id">indonesian</option>
+                        <option value="ig">igbo</option>
+                        <option value="is">icelandic</option>
+                        <option value="it">italian</option>
+                        <option value="iw">hebrew</option>
+                        <option value="javanese">jw</option>
+                        <option value="ka">georgian</option>
+                        <option value="kk">kazakh</option>
+                        <option value="km">khmer</option>
+                        <option value="kn">kannada</option>
+                        <option value="ko">korean</option>
+                        <option value="ku">kurdish</option>
+                        <option value="ky">kyrgyz</option>
+                        <option value="la">latina</option>
+                        <option value="lb">luxembourgish</option>
+                        <option value="lo">lao</option>
+                        <option value="lt">lithuanian</option>
+                        <option value="lv">latvian</option>
+                        <option value="mg">malagasy</option>
+                        <option value="mi">maori</option>
+                        <option value="mk">macedonian</option>
+                        <option value="ml">malayalam</option>
+                        <option value="mn">mongolian</option>
+                        <option value="mr">marathi</option>
+                        <option value="ms">malay</option>
+                        <option value="mt">maltese</option>
+                        <option value="my">myanmar</option>
+                        <option value="ne">nepali</option>
+                        <option value="nl">dutch</option>
+                        <option value="no">norwegian</option>
+                        <option value="ny">chichewa</option>
+                        <option value="or">odia</option>
+                        <option value="pa">punjabi</option>
+                        <option value="pl">polish</option>
+                        <option value="ps">pashto</option>
+                        <option value="pt">portuguese</option>
+                        <option value="ro">romanian</option>
+                        <option value="ru">russian</option>
+                        <option value="sd">sindhi</option>
+                        <option value="si">sinhala</option>
+                        <option value="sk">slovak</option>
+                        <option value="sl">slovenian</option>
+                        <option value="sm">samoan</option>
+                        <option value="sn">shona</option>
+                        <option value="so">somali</option>
+                        <option value="sq">albanian</option>
+                        <option value="sr">serbian</option>
+                        <option value="st">sesotho</option>
+                        <option value="su">sundanese</option>
+                        <option value="sv">swedish</option>
+                        <option value="sw">swahili</option>
+                        <option value="ta">tamil</option>
+                        <option value="tg">tajik</option>
+                        <option value="th">thai</option>
+                        <option value="tl">filipino</option>
+                        <option value="tr">turkish</option>
+                        <option value="ug">uyghur</option>
+                        <option value="uk">ukrainian</option>
+                        <option value="ur">urdu</option>
+                        <option value="uz">uzbek</option>
+                        <option value="vi">vietnamesa</option>
+                        <option value="xh">xhosa</option>
+                        <option value="yi">yiddish</option>
+                        <option value="yo">yoruba</option>
+                        <option value="zn-tw">chinese (traditional) </option>
+                        <option value="zu">zulu</option>
+                    </select>
+                    <span class="language-icon">🌐</span>
+                </div>
+                
+                <button class="swap-btn" title="Swap languages">⇄</button>
+                
+                <div class="language-selector">
+                    <label for="target-language">Target Language</label>
+                    <select id="target-language">
+                        <option value="af">afrikaans</option>
+                        <option value="en" selected>English</option>
+                        <option value="am">amharic</option>
+                        <option value="ar">arabic</option>
+                        <option value="az">azerbaijani</option>
+                        <option value="be">belarusian</option>
+                        <option value="ru">Russian</option>
+                        <option value="zh-cn">Chinese</option>
+                        <option value="ja">Japanese</option>
+                        <option value="ar">Arabic</option>
+                        <option value="hi">Hindi</option>
+                        <option value="te">telugu</option>
+                        <option value="bg">bulgarian</option>
+                        <option value="bn">bengali</option>
+                        <option value="bs">bosnian</option>
+                        <option value="ca">catalan</option>
+                        <option value="ceb">cebuano</option>
+                        <option value="co">corsican</option>
+                        <option value="cs">czech</option>
+                        <option value="cy">welsh</option>
+                        <option value="da">danish</option>
+                        <option value="de">german</option>
+                        <option value="el">greek</option>
+                        <option value="eo">esperanto</option>
+                        <option value="es">spanish</option>
+                        <option value="et">estonian</option>
+                        <option value="eu">basque</option>
+                        <option value="fa">persian</option>
+                        <option value="fi">finnish</option>
+                        <option value="fr">french</option>
+                        <option value="fy">frisian</option>
+                        <option value="ga">irish</option>
+                        <option value="gd">scots gaelic</option>
+                        <option value="gl">galician</option>
+                        <option value="gu">gujarati</option>
+                        <option value="ha">hausa</option>
+                        <option value="haw">hawaiian</option>
+                        <option value="he">hebrew</option>
+                        <option value="hi">hindi</option>
+                        <option value="hmn">hmong</option>
+                        <option value="hr">croatian</option>
+                        <option value="ht">haitian creole</option>
+                        <option value="hu">hungarian</option>
+                        <option value="hy">armenian</option>
+                        <option value="id">indonesian</option>
+                        <option value="ig">igbo</option>
+                        <option value="is">icelandic</option>
+                        <option value="it">italian</option>
+                        <option value="iw">hebrew</option>
+                        <option value="javanese">jw</option>
+                        <option value="ka">georgian</option>
+                        <option value="kk">kazakh</option>
+                        <option value="km">khmer</option>
+                        <option value="kn">kannada</option>
+                        <option value="ko">korean</option>
+                        <option value="ku">kurdish</option>
+                        <option value="ky">kyrgyz</option>
+                        <option value="la">latina</option>
+                        <option value="lb">luxembourgish</option>
+                        <option value="lo">lao</option>
+                        <option value="lt">lithuanian</option>
+                        <option value="lv">latvian</option>
+                        <option value="mg">malagasy</option>
+                        <option value="mi">maori</option>
+                        <option value="mk">macedonian</option>
+                        <option value="ml">malayalam</option>
+                        <option value="mn">mongolian</option>
+                        <option value="mr">marathi</option>
+                        <option value="ms">malay</option>
+                        <option value="mt">maltese</option>
+                        <option value="my">myanmar</option>
+                        <option value="ne">nepali</option>
+                        <option value="nl">dutch</option>
+                        <option value="no">norwegian</option>
+                        <option value="ny">chichewa</option>
+                        <option value="or">odia</option>
+                        <option value="pa">punjabi</option>
+                        <option value="pl">polish</option>
+                        <option value="ps">pashto</option>
+                        <option value="pt">portuguese</option>
+                        <option value="ro">romanian</option>
+                        <option value="ru">russian</option>
+                        <option value="sd">sindhi</option>
+                        <option value="si">sinhala</option>
+                        <option value="sk">slovak</option>
+                        <option value="sl">slovenian</option>
+                        <option value="sm">samoan</option>
+                        <option value="sn">shona</option>
+                        <option value="so">somali</option>
+                        <option value="sq">albanian</option>
+                        <option value="sr">serbian</option>
+                        <option value="st">sesotho</option>
+                        <option value="su">sundanese</option>
+                        <option value="sv">swedish</option>
+                        <option value="sw">swahili</option>
+                        <option value="ta">tamil</option>
+                        <option value="tg">tajik</option>
+                        <option value="th">thai</option>
+                        <option value="tl">filipino</option>
+                        <option value="tr">turkish</option>
+                        <option value="ug">uyghur</option>
+                        <option value="uk">ukrainian</option>
+                        <option value="ur">urdu</option>
+                        <option value="uz">uzbek</option>
+                        <option value="vi">vietnamesa</option>
+                        <option value="xh">xhosa</option>
+                        <option value="yi">yiddish</option>
+                        <option value="yo">yoruba</option>
+                        <option value="zn-tw">chinese (traditional) </option>
+                        <option value="zu">zulu</option>
+                    </select>
+                    <span class="language-icon">💬</span>
+                </div>
+            </div>
+            
+            <div class="text-areas">
+                <div class="text-area">
+                    <label for="source-text">Text to Translate</label>
+                    <textarea id="source-text" placeholder="Type or paste text here..." maxlength="500"></textarea>
+                    <div class="char-counter"><span id="char-count">0</span>/500</div>
+                </div>
+                
+                <div class="text-area">
+                    <label for="translated-text">Translation</label>
+                    <textarea id="translated-text" placeholder="Your translated text will float up here..." readonly></textarea>
+                    <div class="language-icon">✅</div>
+                </div>
+            </div>
+            
+            <button class="translate-btn" id="translate-btn">
+                <span class="btn-text">Translate</span>
+                <div class="loading-bar"></div>
+            </button>
+            
+            <div class="footer">
+                <span>Light-powered Translations</span>
+                <span>•</span>
+                <span>Illuminated Communication</span>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // DOM Elements
+        const lightBulb = document.getElementById('light-bulb');
+        const switchString = document.getElementById('switch-string');
+        const initialState = document.querySelector('.initial-state');
+        const mainContent = document.querySelector('.main-content');
+        const floatingBg = document.querySelector('.floating-bg');
+        const translatorContainer = document.querySelector('.translator-container');
+        const translateBtn = document.getElementById('translate-btn');
+        const swapBtn = document.querySelector('.swap-btn');
+        const sourceText = document.getElementById('source-text');
+        const translatedText = document.getElementById('translated-text');
+        const sourceLanguage = document.getElementById('source-language');
+        const targetLanguage = document.getElementById('target-language');
+        const charCount = document.getElementById('char-count');
+        const btnText = document.querySelector('.btn-text');
+        
+        // Show "pull the switch" text after a delay
+        setTimeout(() => {
+            document.querySelector('.initial-state p').style.opacity = '0.7';
+        }, 1500);
+        
+        // Light switch interaction
+        let isPulled = false;
+        
+        switchString.addEventListener('mousedown', () => {
+            if (!isPulled) {
+                switchString.classList.add('pulled');
+                lightBulb.classList.add('on');
+                document.body.style.backgroundColor = '#111';
+
+                // Show main content
+                setTimeout(() => {
+                    initialState.classList.add('hidden');
+                    mainContent.classList.add('visible');
+                    floatingBg.style.opacity = '1'; // Ensure this line is executed
+                    translatorContainer.classList.add('visible');
+                    document.body.style.backgroundColor = '#000';
+                }, 1000);
+
+                isPulled = true;
+            }
+        });
+        
+        // Character counter
+        sourceText.addEventListener('input', function() {
+            charCount.textContent = this.value.length;
+        });
+        
+        // Create floating text animation
+        function createFloatingText(text) {
+            const floatingText = document.createElement('div');
+            floatingText.className = 'floating-text';
+            floatingText.textContent = text;
+            document.body.appendChild(floatingText);
+            
+            // Remove element after animation completes
+            setTimeout(() => {
+                floatingText.remove();
+            }, 1500);
+        }
+        
+        // Create multiple text bubbles for longer text
+        function createTextBubbles(text) {
+            const words = text.split(' ');
+            const container = document.querySelector('.translator-container');
+            const containerRect = container.getBoundingClientRect();
+            const centerX = containerRect.left + containerRect.width / 2;
+            
+            words.forEach((word, index) => {
+                if (word.trim() === '') return;
+                
+                const bubble = document.createElement('div');
+                bubble.className = 'text-bubble';
+                bubble.textContent = word;
+                
+                // Random horizontal position within container
+                const randomX = centerX - 100 + Math.random() * 200;
+                bubble.style.left = `${randomX}px`;
+                bubble.style.bottom = '0';
+                
+                // Random delay for staggered animation
+                bubble.style.animationDelay = `${index * 0.1}s`;
+                
+                document.body.appendChild(bubble);
+                
+                // Remove bubble after animation
+                setTimeout(() => {
+                    bubble.remove();
+                }, 2000 + index * 100);
+            });
+        }
+        
+        // Translation function with floating text animation
+        translateBtn.addEventListener('click', async function() {
+            if (sourceText.value.trim() === '') {
+                translatedText.value = 'Please enter some text to translate';
+                return;
+            }
+            
+            // Show loading state
+            translateBtn.classList.add('translating');
+            btnText.textContent = 'Translating...';
+            
+            // Create floating text animation
+            createFloatingText(sourceText.value);
+            createTextBubbles(sourceText.value);
+            
+            try {
+                // Get selected languages
+                const sourceLang = sourceLanguage.value;
+                const targetLang = targetLanguage.value;
+                
+                // Fetch translation
+                const translated = await translateText(sourceText.value, sourceLang, targetLang);
+                
+                // Show result with typing animation
+                typeText(translatedText, `[${targetLanguage.options[targetLanguage.selectedIndex].text} Translation]\n\n${translated}`);
+                
+                // Create floating text for translation
+                setTimeout(() => {
+                    createFloatingText(translated);
+                    createTextBubbles(translated);
+                }, 500);
+            } catch (error) {
+                console.error('Translation failed:', error);
+                translatedText.value = `Error: ${error.message}`;
+            } finally {
+                // Reset button state
+                translateBtn.classList.remove('translating');
+                btnText.textContent = 'Translate Again';
+            }
+        });
+        
+        // Replace simulateTranslation with this function
+        async function translateText(text, sourceLang, targetLang) {
+            try {
+                console.log('Sending translation request:', { text, sourceLang, targetLang });
+                
+                const response = await fetch('http://localhost:3000/translate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        text: text, 
+                        sourceLang: sourceLang, 
+                        targetLang: targetLang 
+                    }),
+                });
+
+                console.log('Response status:', response.status);
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                console.log('Translation response:', data);
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                return data.translated;
+            } catch (error) {
+                console.error('Translation Error:', error);
+                throw error;
+            }
+        }
+        
+        // Type text with animation
+        function typeText(element, text) {
+            element.value = '';
+            let i = 0;
+            const typing = setInterval(() => {
+                if (i < text.length) {
+                    element.value += text.charAt(i);
+                    i++;
+                    // Scroll to bottom
+                    element.scrollTop = element.scrollHeight;
+                } else {
+                    clearInterval(typing);
+                }
+            }, 20);
+        }
+        
+        // Swap languages
+        swapBtn.addEventListener('click', function() {
+            // Swap languages
+            const temp = sourceLanguage.value;
+            sourceLanguage.value = targetLanguage.value;
+            targetLanguage.value = temp;
+            
+            // Swap text if there's a translation
+            if (translatedText.value && !translatedText.value.includes('Please enter')) {
+                const tempText = sourceText.value;
+                sourceText.value = translatedText.value.replace(/^\[.*?\]\n\n/, '');
+                translatedText.value = '';
+            }
+        });
+        
+        // Add some sample text on click for demo
+        sourceText.addEventListener('click', function() {
+            if (this.value === '') {
+                charCount.textContent = this.value.length;
+            }
+        });
+    </script>
+</body>
+</html>
